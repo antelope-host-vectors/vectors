@@ -61,7 +61,7 @@ How it is enforced:
   is any, it passes only when each required side has a maintainer who approved the latest commit or who opened the
   pull request. It reads `.github/MAINTAINERS.json` from the base commit, so a pull request can't change who has to
   agree to it.
-- The `check` workflow, on Node 26:
+- The `check` workflow, on Node 26.4.0:
   - applies the format rules and checks `SHA256SUMS` (`tools/check.mjs`, no dependencies);
   - validates the files against the JSON Schema with Ajv (`tools/schema-check.mjs`);
   - regenerates every generated file and compares it byte for byte (the list is in `.github/workflows/check.yml`);
@@ -76,8 +76,9 @@ After changing a file, run `node tools/check.mjs --sums` and commit the new `SHA
   - They need no dependency and no network: only `node:crypto` and `node:fs`, fixed seeds, and the output path as the
     only argument. `node tools/host-vectors/gen_lms.mjs /tmp/lms_verify.json`, for example.
   - `gen_ed25519.mjs` implements RFC 8032 itself and cross-checks its signatures against the runtime's built-in
-    Ed25519. Bun 1.4.5 (BoringSSL) and Node 26.4.0 (OpenSSL) give the same bytes, and the same 7
-    `builtin-verifier:accept` tags.
+    Ed25519. Its `builtin-verifier:accept` tags record inputs that built-in verifier accepts, so they depend on the
+    runtime: Bun 1.4.5 (BoringSSL) and Node 26.4.0 (OpenSSL) give the same bytes and 7 such tags; Node 26.13.1 rejects
+    all 7 inputs and writes none. CI pins Node 26.4.0 for that reason. The expected outcomes don't depend on it.
 - **`tools/mldsa-oracle/gen.mjs`** writes the 60-case ML-DSA oracle corpus (keys and signatures from fixed seeds) with
   `@noble/post-quantum` 0.7.1. `mldsa_verify.json` holds those 60 cases, plus 11 host-boundary cases from the nodes.
 - **`fndsa_verify.json`** has no generator here: its signature cases come from the `fn-dsa` 0.4.0 Rust crate through
