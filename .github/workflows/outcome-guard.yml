@@ -1,0 +1,28 @@
+name: outcome-guard
+
+# Changing an expected outcome or removing a case needs both implementations (README.md, .github/MAINTAINERS.json).
+# Runs again on every review, so an approval turns it green. Make the job a required status check for main.
+
+on:
+  pull_request:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  outcome-guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Outcome changes have both implementations' approval
+        run: node tools/outcome-guard.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

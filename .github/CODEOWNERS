@@ -1,0 +1,4 @@
+# Every pull request needs a code owner's review. With one owner per implementation, a pull request from one side
+# is reviewed by the other. Changing an expected outcome or removing a case also needs the outcome-guard check
+# (both implementations, .github/MAINTAINERS.json).
+* @igorls @boni1000

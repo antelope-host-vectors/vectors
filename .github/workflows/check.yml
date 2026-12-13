@@ -1,0 +1,41 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  vectors:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Format rules and SHA256SUMS
+        run: node tools/check.mjs
+      - name: JSON Schema
+        working-directory: tools
+        run: npm ci --ignore-scripts && node schema-check.mjs
+      # Every generated file must come out of its generator byte for byte. One line per generator: "script file".
+      # The generators use only node:crypto and node:fs, fixed seeds, and write to the path they are given.
+      # eosrio checked gen_ed25519.mjs under Bun 1.4.5 (BoringSSL) and Node 26.4.0 (OpenSSL): the same bytes.
+      - name: Generated files come out of their generators byte for byte
+        run: |
+          while read -r gen file; do
+            node "tools/host-vectors/$gen" "$RUNNER_TEMP/$file"
+            cmp "$RUNNER_TEMP/$file" "$file"
+            echo "ok   $file from $gen"
+          done <<'EOF'
+          gen_ed25519.mjs ed25519_verify.json
+          gen_ed25519_batch.mjs ed25519_verify_batch.json
+          gen_bip340.mjs bip340_verify.json
+          gen_lms.mjs lms_verify.json
+          EOF
+      - name: mldsa_verify.json agrees with its oracle (@noble/post-quantum)
+        working-directory: tools/mldsa-oracle
+        run: npm ci --ignore-scripts && node verify.mjs
