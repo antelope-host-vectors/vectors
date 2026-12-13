@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const schema = JSON.parse(readFileSync(join(dir, "host-vectors.schema.json"), "utf8"));
-const ajv = new Ajv2020({ strict: true, allErrors: true });
+// allowUnionTypes: the schema uses `"type": ["integer", "string"]` (limits), which strict mode otherwise refuses.
+const ajv = new Ajv2020({ strict: true, allowUnionTypes: true, allErrors: true });
 const validate = ajv.compile(schema);
 
 let failed = false;
