@@ -26,16 +26,23 @@ jobs:
       # eosrio checked gen_ed25519.mjs under Bun 1.4.5 (BoringSSL) and Node 26.4.0 (OpenSSL): the same bytes.
       - name: Generated files come out of their generators byte for byte
         run: |
+          status=0
           while read -r gen file; do
             node "tools/host-vectors/$gen" "$RUNNER_TEMP/$file"
-            cmp "$RUNNER_TEMP/$file" "$file"
-            echo "ok   $file from $gen"
+            if cmp -s "$RUNNER_TEMP/$file" "$file"; then
+              echo "ok   $file from $gen"
+            else
+              echo "FAIL $file differs from what $gen writes (- committed, + regenerated):"
+              diff -u "$file" "$RUNNER_TEMP/$file" | head -n 120 || true
+              status=1
+            fi
           done <<'EOF'
           gen_ed25519.mjs ed25519_verify.json
           gen_ed25519_batch.mjs ed25519_verify_batch.json
           gen_bip340.mjs bip340_verify.json
           gen_lms.mjs lms_verify.json
           EOF
+          exit $status
       - name: mldsa_verify.json agrees with its oracle (@noble/post-quantum)
         working-directory: tools/mldsa-oracle
         run: npm ci --ignore-scripts && node verify.mjs
