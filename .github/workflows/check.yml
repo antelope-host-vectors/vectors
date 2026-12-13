@@ -15,7 +15,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          # Exact version: gen_ed25519.mjs tags an input `builtin-verifier:accept` when the runtime's own Ed25519
+          # accepts it, so its bytes depend on the runtime. eosrio made ed25519_verify.json with Node 26.4.0 (and Bun
+          # 1.4.5): 7 accept tags. Node 26.13.1 rejects all 7 inputs, so it writes the file without them.
+          node-version: 26.4.0
       - name: Format rules and SHA256SUMS
         run: node tools/check.mjs
       - name: JSON Schema
@@ -23,9 +26,9 @@ jobs:
         run: npm ci --ignore-scripts && node schema-check.mjs
       # Every generated file must come out of its generator byte for byte. One line per generator: "script file".
       # The generators use only node:crypto and node:fs, fixed seeds, and write to the path they are given.
-      # eosrio checked gen_ed25519.mjs under Bun 1.4.5 (BoringSSL) and Node 26.4.0 (OpenSSL): the same bytes.
       - name: Generated files come out of their generators byte for byte
         run: |
+          echo "node $(node -v), OpenSSL $(node -p process.versions.openssl)"
           status=0
           while read -r gen file; do
             node "tools/host-vectors/$gen" "$RUNNER_TEMP/$file"
