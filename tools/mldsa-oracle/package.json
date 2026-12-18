@@ -1,0 +1,14 @@
+{
+  "name": "mldsa-oracle",
+  "private": true,
+  "description": "The ML-DSA oracle for mldsa_verify: generates the corpus and re-checks mldsa_verify.json",
+  "type": "module",
+  "scripts": {
+    "gen": "node gen.mjs",
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "@noble/post-quantum": "0.7.1"
+  }
+}

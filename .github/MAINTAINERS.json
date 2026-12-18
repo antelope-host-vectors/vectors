@@ -1,0 +1,19 @@
+{
+  "sides": {
+    "antelope-rust": {
+      "implementation": "https://github.com/eosrio/antelope-rust",
+      "runner": "crates/core/antelope-chain/tests/host_vectors.rs",
+      "maintainers": ["igorls"]
+    },
+    "spring": {
+      "implementation": "Spring, as alcor-chain (https://github.com/boni1000/alcor-chain, branch mldsa-verify)",
+      "runner": "unittests/host_vectors_tests.cpp",
+      "maintainers": ["boni1000"]
+    },
+    "alcor": {
+      "chain": "Alcor (https://github.com/alcorexchange/alcor-chain)",
+      "maintainers": []
+    }
+  },
+  "outcome_changes_need": ["antelope-rust", "spring"]
+}

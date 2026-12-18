@@ -1,0 +1,15 @@
+{
+  "name": "antelope-host-vectors",
+  "private": true,
+  "description": "Cross-implementation test vectors for Antelope WebAssembly host functions",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node check.mjs",
+    "schema": "node schema-check.mjs",
+    "sums": "node check.mjs --sums"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0"
+  }
+}
