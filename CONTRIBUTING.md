@@ -57,10 +57,10 @@ These rules are the ones in `README.md`; this repository enforces them.
 How it is enforced:
 - Every pull request needs a code owner's review ([`.github/CODEOWNERS`](.github/CODEOWNERS)). With one owner per
   implementation, a change from one side is reviewed by the other.
-- The `outcome-guard` check lists every case whose outcome, inputs or memory changed, and every case removed. If there
-  is any, it passes only when each required side has a maintainer who approved the latest commit or who opened the
-  pull request. It reads `.github/MAINTAINERS.json` from the base commit, so a pull request can't change who has to
-  agree to it.
+- The `outcome-guard` check lists every case whose outcome, inputs or memory changed, and every case removed, since the
+  pull request left `main`. If there is any, it passes only when each required side has a maintainer who approved the
+  latest commit or who opened the pull request. It uses `main`'s copy of the script and of `.github/MAINTAINERS.json`,
+  so a pull request can't change who has to agree to it.
 - The `check` workflow, on Node 26.4.0:
   - applies the format rules and checks `SHA256SUMS` (`tools/check.mjs`, no dependencies);
   - validates the files against the JSON Schema with Ajv (`tools/schema-check.mjs`);

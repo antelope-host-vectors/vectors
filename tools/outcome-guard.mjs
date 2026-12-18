@@ -3,16 +3,18 @@
 //   * changing a case's expected outcome is a consensus change: it needs both implementations' maintainers;
 //   * removing a case needs a reason (in the pull request) and, as it drops a consensus check, the same agreement.
 //
-// It compares every vector file on the base commit with the head commit. A case counts as changed when its
-// expected outcome, its inputs (with blobs resolved) or its memory differ, or when it is gone. A change to the
-// file's function, module, signature, activation or args counts for every case in that file.
+// It compares every vector file on the commit where the pull request left main with the head commit, so what main
+// changed since then does not count. A case counts as changed when its expected outcome, its inputs (with blobs
+// resolved) or its memory differ, or when it is gone. A change to the file's function, module, signature,
+// activation or args counts for every case in that file.
 //
 // If anything counts, the pull request needs, from every side listed in .github/MAINTAINERS.json
-// `outcome_changes_need` (as it is on the base commit, so a pull request can't change who must agree to it), one
-// maintainer who approved the latest head commit or who wrote the pull request.
+// `outcome_changes_need` (as it is on main, so a pull request can't change who must agree to it), one maintainer
+// who approved the latest head commit or who wrote the pull request.
 //
-//   node tools/outcome-guard.mjs <base-ref> [<head-ref>]   list what counts, locally (no approval check)
-//   in GitHub Actions (pull_request, pull_request_review)  list what counts and check the approvals
+//   node tools/outcome-guard.mjs <main-ref> [<head-ref>]   list what counts, locally (no approval check)
+//   in GitHub Actions (pull_request, pull_request_review)  list what counts and check the approvals, in a checkout
+//                                                          of main that also has the pull request's head commit
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -24,12 +26,14 @@ const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8"
 
 const event = process.env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")) : null;
 const pr = event?.pull_request;
-const base = pr ? pr.base.sha : process.argv[2];
+const main = pr ? "HEAD" : process.argv[2];
 const head = pr ? pr.head.sha : (process.argv[3] ?? "HEAD");
-if (!base) {
-  console.log("usage: node tools/outcome-guard.mjs <base-ref> [<head-ref>]");
+if (!main) {
+  console.log("usage: node tools/outcome-guard.mjs <main-ref> [<head-ref>]");
   process.exit(2);
 }
+// Stops here when the head commit was not fetched: a missing commit must not look like removed files.
+const base = git("merge-base", main, head).trim();
 
 // the vector files: every *.json at the root except the schema
 const vectorFiles = (ref) => git("ls-tree", "--name-only", ref).split("\n")
@@ -78,9 +82,9 @@ if (!pr) process.exit(0);
 
 let maintainers;
 try {
-  maintainers = JSON.parse(git("show", `${base}:.github/MAINTAINERS.json`));
+  maintainers = JSON.parse(git("show", `${main}:.github/MAINTAINERS.json`));
 } catch {
-  console.log("FAIL .github/MAINTAINERS.json is missing on the base commit, so nobody can approve these changes yet");
+  console.log("FAIL .github/MAINTAINERS.json is missing on main, so nobody can approve these changes yet");
   process.exit(1);
 }
 const [owner, repo] = process.env.GITHUB_REPOSITORY.split("/");

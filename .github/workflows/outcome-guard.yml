@@ -1,7 +1,9 @@
 name: outcome-guard
 
 # Changing an expected outcome or removing a case needs both implementations (README.md, .github/MAINTAINERS.json).
-# Runs again on every review, so an approval turns it green. Make the job a required status check for main.
+# Make the job a required status check for main. It runs again on every review, and an approval turns it green: GitHub
+# records the review's run on the pull request's head commit too, and a required check counts only the newest run of
+# its workflow (docs.github.com, "Troubleshooting required status checks").
 
 on:
   pull_request:
@@ -16,13 +18,21 @@ jobs:
   outcome-guard:
     runs-on: ubuntu-24.04
     steps:
+      # main's script and main's list of maintainers, so a pull request can't change the rules it is checked against.
+      # (It can still change this file. That is for the code owner's review to catch.)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
+      # The commits of a pull request from a fork are in no branch here. The script only reads their JSON files.
+      - name: Fetch the pull request's head
+        run: git fetch --no-tags origin "pull/${{ github.event.pull_request.number }}/head"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
       - name: Outcome changes have both implementations' approval
-        run: node tools/outcome-guard.mjs
+        run: |
+          if [ ! -f tools/outcome-guard.mjs ]; then echo "main has no outcome-guard.mjs yet"; exit 0; fi
+          node tools/outcome-guard.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
