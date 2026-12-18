@@ -14,10 +14,10 @@ vendored here.
 |---|---|---|---:|---|
 | `mldsa_verify.json` | `env.mldsa_verify` | `protocol_feature` (`MLDSA_VERIFY`) | 71 | `0` valid, `-1` invalid |
 | `ed25519_verify.json` | `env.ed25519_verify` | `genesis` (`alcor-testnet.toml`) | 58 | `0` valid, `-1` invalid |
-| `fndsa_verify.json` | `env.fndsa_verify` | `genesis` (`pq-devnet.toml`) | 46 | `1` valid, `0` invalid; `msg > 64 KiB` traps `other` |
-| `lms_verify.json` | `env.lms_verify` | `genesis` (`pq-devnet.toml`) | 55 | `1` valid, `0` invalid; msg/sig/pk caps trap `other` |
-| `bip340_verify.json` | `env.bip340_verify` | `protocol_feature` (`MODERN_CRYPTO_V2`) | 54 | `0` valid, `-1` invalid |
-| `ed25519_verify_batch.json` | `env.ed25519_verify_batch` | `protocol_feature` (`MODERN_CRYPTO_V2`) | 48 | `0` valid, `-1` invalid |
+| `fndsa_verify.json` | `env.fndsa_verify` | `genesis` (`pq-devnet.toml`) | 51 | `1` valid, `0` invalid; `msg > 64 KiB` traps `other` |
+| `lms_verify.json` | `env.lms_verify` | `genesis` (`pq-devnet.toml`) | 60 | `1` valid, `0` invalid; msg/sig/pk caps trap `other` |
+| `bip340_verify.json` | `env.bip340_verify` | `protocol_feature` (`MODERN_CRYPTO_V2`) | 58 | `0` valid, `-1` invalid |
+| `ed25519_verify_batch.json` | `env.ed25519_verify_batch` | `protocol_feature` (`MODERN_CRYPTO_V2`) | 54 | `0` valid, `-1` invalid |
 
 ## Scope
 
@@ -73,7 +73,11 @@ A case expects exactly one of:
   `out_span`, `outputs` gives the bytes it must hold afterwards.
 - `{ "trap": kind }`: the call aborts the transaction.
   - `access_violation`: a span reaches outside linear memory, or the module has no memory.
-  - `aliasing`: two non-empty spans that the function forbids to overlap do overlap.
+  - `aliasing`: two non-empty spans of the call overlap. Spring applies this to every pair of
+    spans of a function registered through `REGISTER_HOST_FUNCTION`, read-only or not, before
+    the function body runs (`preconditions.hpp` `core_precondition`), so the trap comes before
+    any length rule and after the bounds check. An empty span overlaps nothing, and spans that
+    only touch do not overlap. The functions that are not in Spring follow the same rule.
   - `other`: any other abort. `note` is required and says which.
 
 A runner maps its own error types onto these kinds. A runner that cannot tell two
